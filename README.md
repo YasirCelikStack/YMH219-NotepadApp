@@ -9,7 +9,8 @@ koleksiyonuyla yönetilir, **JSON** biçiminde serileştirilerek dosyaya yazıl�
 - `System.IO`: `File`, `Directory`, `Path`, `StreamReader`, `StreamWriter`
 - `System.Text.Json` (`JsonSerializer`) → ana kayıt biçimi
 - `System.Xml.Serialization` (`XmlSerializer`) → XML dışa/içe aktarma
-- `RichTextBox` (RTF) → basit biçimlendirme
+- `RichTextBox` (RTF) → zengin metin biçimlendirme
+- GDI+ ile kendi çizdiğimiz (owner-draw) kart görünümlü not listesi
 - Harici NuGet paketi kullanılmamıştır.
 
 ## Özellikler
@@ -28,26 +29,46 @@ koleksiyonuyla yönetilir, **JSON** biçiminde serileştirilerek dosyaya yazıl�
 - 🔍 **Arama/filtreleme:** başlık, içerik veya kategoriye göre anlık arama
 - 💾 **Otomatik kaydetme:** her ekleme/düzenleme/silme sonrası dosyaya yazılır (Ayarlar menüsünden kapatılabilir)
 - 🏷️ **Kategori desteği:** nota kategori verme ve kategoriye göre filtreleme
-- ✍️ **Zengin metin:** kalın, italik, altı çizili (Ctrl+B / Ctrl+I / Ctrl+U), biçimi temizle
+- ✍️ **Zengin metin:** kalın, italik, altı çizili, üstü çizili, yazı boyutu, yazı rengi, fosforlu vurgulama,
+  madde işaretli liste, sola/orta/sağa hizalama, biçimi temizle
+
+**Modern arayüz**
+- 🃏 **Kart görünümlü not listesi:** başlık, içerikten önizleme, renkli kategori etiketi ve "5 dk önce", "dün 14:20" gibi göreli tarih
+- 🌙 **Koyu / açık tema** (Ctrl+T); seçim `ayarlar.json` dosyasında saklanır, Windows başlık çubuğu da koyulaşır
+- 📌 **Notu sabitleme:** sabitlenen notlar listede hep en üstte
+- 🎨 **Not renkleri:** 6 renk etiketi; kartın solunda renkli şerit olarak görünür
+- 🗑️ **Çöp kutusu:** silinen not önce çöpe gider; **geri yüklenebilir**, kalıcı silinebilir, çöp kutusu boşaltılabilir
+- ↕️ **Sıralama:** son düzenlenen, en yeni, en eski, başlığa göre (A-Z)
+- 🔢 **Sayaç:** kelime, karakter ve tahmini okuma süresi
+- Sağ tık menüsü (sabitle, renk, dışa aktar, çöpe taşı), Delete tuşu ile silme, F1 ile kısayol listesi
 
 **Ek olarak**
 - Tüm notları **JSON veya XML** olarak dışa aktarma ve **içe aktarma** (aynı notlar tekrar eklenmez)
 - Kaydedilmemiş değişiklik uyarısı (başka nota geçerken veya çıkarken); pencere başlığında `*` işareti
 - Elle bozulmuş dosyalara karşı veri doğrulama (boş başlık, eksik alan, tekrarlanan Id)
-- Klavye kısayolları: Ctrl+N yeni not, Ctrl+S kaydet, Ctrl+E .txt dışa aktar, Ctrl+F ara, F5 yeniden yükle
+- Eski sürümün kayıt dosyaları sorunsuz açılır (yeni alanlar varsayılan değer alır)
+- Klavye kısayolları: Ctrl+N yeni not, Ctrl+S kaydet, Ctrl+E .txt dışa aktar, Ctrl+F ara, Ctrl+P sabitle,
+  Ctrl+L liste, Ctrl+T tema, Ctrl+1/2 Notlar/Çöp, F5 yeniden yükle
 
 ## Sınıf Yapısı
 | Sınıf | Görevi |
 |---|---|
-| `Not` | Tek not: Id, başlık, içerik (düz + RTF), kategori, oluşturma/düzenleme tarihi; doğrulama ve arama |
-| `NotDeposu` | `List<Not>` koleksiyonunu yönetir: ekle, güncelle, sil, filtrele, kategoriler, içe aktar |
+| `Not` | Tek not: Id, başlık, içerik (düz + RTF), kategori, renk, sabitleme, çöp durumu, tarihler; doğrulama, arama, önizleme |
+| `NotDeposu` | `List<Not>` koleksiyonunu yönetir: ekle, güncelle, sabitle, renklendir, çöpe taşı, geri yükle, sil, filtrele, sırala |
+| `NotRengi`, `NotGorunumu`, `NotSiralama` | Renk etiketi, görünüm (Notlar / Çöp) ve sıralama türleri (`enum`) |
 | `NotDosyasi` | Dosyaya yazılan kök nesne (sürüm, kayıt tarihi, not listesi) |
 | `NotKaydedici` | **Soyut** sınıf: dosyaya güvenli yazma, okuma, veri doğrulama (Template Method) |
 | `JsonNotKaydedici` | `NotKaydedici`'den türer; `System.Text.Json` ile serileştirme |
 | `XmlNotKaydedici` | `NotKaydedici`'den türer; `XmlSerializer` ile serileştirme |
 | `NotDosyasiBozukException` | Dosya okunabildi ama içeriği geçersiz olduğunda fırlatılan özel hata |
 | `TxtDisaAktarici` | Notu .txt olarak `StreamWriter` ile yazma |
-| `MainForm` | Arayüz, menüler ve olayların bağlanması |
+| `Ayarlar`, `AyarDeposu` | Tema, sıralama ve otomatik kaydetme ayarları; `ayarlar.json` dosyasına JSON olarak kaydedilir |
+| `Tema`, `TemaRenkTablosu` | Açık/koyu renk paletleri (`record`); menü ve araç çubuklarının renk tablosu (`ProfessionalColorTable`'dan türer) |
+| `NotListesi` | `ListBox`'tan türeyen, kartları kendisi çizen liste (owner-draw, fare üstü vurgusu) |
+| `NotKartiCizici` | Tek bir not kartını GDI+ ile çizer (renk şeridi, başlık, önizleme, kategori, tarih) |
+| `RenkDugmesi` | `Control`'den türeyen yuvarlak renk seçme butonu |
+| `TarihYardimcisi`, `RtfRenkDuzeltici` | Göreli tarih metni; tema değişince RTF içindeki yazı rengini uyarlama |
+| `MainForm` | Arayüz, menüler, tema uygulama ve olayların bağlanması |
 
 ## Kurulum ve Çalıştırma
 1. Depoyu klonlayın:
@@ -61,7 +82,7 @@ koleksiyonuyla yönetilir, **JSON** biçiminde serileştirilerek dosyaya yazıl�
 ## Örnek Kayıt Dosyası (notlar.json)
 ```json
 {
-  "Surum": 1,
+  "Surum": 2,
   "KayitTarihi": "2026-11-28T01:10:00+03:00",
   "Notlar": [
     {
@@ -71,7 +92,11 @@ koleksiyonuyla yönetilir, **JSON** biçiminde serileştirilerek dosyaya yazıl�
       "IcerikRtf": "{\\rtf1 ...}",
       "Kategori": "Kişisel",
       "OlusturmaTarihi": "2026-11-28T00:55:12+03:00",
-      "DuzenlemeTarihi": "2026-11-28T01:05:40+03:00"
+      "DuzenlemeTarihi": "2026-11-28T01:05:40+03:00",
+      "Sabitlendi": true,
+      "Renk": "Yesil",
+      "Silindi": false,
+      "SilinmeTarihi": null
     }
   ]
 }
