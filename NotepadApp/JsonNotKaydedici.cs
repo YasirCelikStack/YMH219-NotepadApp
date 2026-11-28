@@ -1,5 +1,6 @@
 using System.Text.Encodings.Web;
 using System.Text.Json;
+using System.Text.Json.Serialization;
 
 namespace NotepadApp
 {
@@ -9,7 +10,8 @@ namespace NotepadApp
         private static readonly JsonSerializerOptions Secenekler = new()
         {
             WriteIndented = true,                                   // insan tarafından okunabilir, girintili JSON
-            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping   // Türkçe karakterler ş yerine ş olarak yazılsın
+            Encoder = JavaScriptEncoder.UnsafeRelaxedJsonEscaping,  // Türkçe karakterler ş yerine ş olarak yazılsın
+            Converters = { new JsonStringEnumConverter() }          // renkler 3 yerine "Sari" gibi okunur yazılsın
         };
 
         public override string Uzanti => ".json";

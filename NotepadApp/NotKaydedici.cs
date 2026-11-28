@@ -3,7 +3,7 @@ namespace NotepadApp
     /// <summary>Dosyaya yazılan kök nesne: sürüm bilgisi, kayıt tarihi ve not listesi.</summary>
     public class NotDosyasi
     {
-        public int Surum { get; set; } = 1;
+        public int Surum { get; set; } = 2; // 2: renk, sabitleme ve çöp kutusu alanları eklendi
         public DateTime KayitTarihi { get; set; } = DateTime.Now;
         public List<Not> Notlar { get; set; } = new();
     }
@@ -92,6 +92,9 @@ namespace NotepadApp
                 notu.Icerik ??= "";
                 notu.IcerikRtf ??= "";
                 notu.Kategori ??= "";
+                if (!Enum.IsDefined(notu.Renk)) notu.Renk = NotRengi.Yok;     // elle bozulmuş renk değeri
+                if (!notu.Silindi) notu.SilinmeTarihi = null;
+                else notu.SilinmeTarihi ??= notu.DuzenlemeTarihi;
 
                 if (notu.Id == Guid.Empty || !idler.Add(notu.Id))
                 {
